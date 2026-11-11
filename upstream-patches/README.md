@@ -1,14 +1,17 @@
 # Upstream status
 
 Tracking and backport material for the ASUS ExpertBook Ultra B9406CAA: one fix
-already in Linus' tree plus a stable-backport request for it, a display quirk
-patch and issue draft, a libinput quirk, a power-profiles-daemon fix, a
-libdisplay-info memory-safety report, and a packaging request that would make
-`hdr-fix` unnecessary. One proposed audio quirk turned out to be invalid.
+already in Linus' tree plus a stable-backport request for it, an asus-wmi
+keyboard backlight quirk queued for Linux 7.5, a display quirk patch and issue
+draft, a libinput quirk, a power-profiles-daemon fix, a libdisplay-info
+memory-safety report, and a packaging request that would make `hdr-fix`
+unnecessary. One proposed audio quirk turned out to be invalid.
 
 Status rechecked on 2026-09-28 against `torvalds/linux` 7.3-rc5, the 7.2.8 and
-6.18.54 stable releases and drm-intel-next `a8c17ccf`. Files meant for someone
-else's tracker (`*.md`, `*.txt`) are drafts to be sent by the maintainer.
+6.18.54 stable releases and drm-intel-next `a8c17ccf`. The Linux 7.3 note under
+`0004` was added on 2026-11-11, and `0006` was updated on 2026-12-02, after the
+pdx86 maintainer applied it. Files meant for someone else's tracker (`*.md`,
+`*.txt`) are drafts to be sent by the maintainer.
 
 ## Accepted upstream
 
@@ -37,6 +40,57 @@ checks the installed `soundwire_intel` module — the one that links
 kernels that lack the upstream quirk and removes the overlay once all installed
 kernels have it. (3.1.0 inspected `soundwire_bus`, which never carries the
 marker.)
+
+Linux 7.3 is now released, and stock 7.3.y kernels bring the card up without
+the overlay: CachyOS 7.3.3 here, and openSUSE Tumbleweed 7.3.1 in
+[#35](https://github.com/burakgon/asus-expertbook-linux/issues/35).
+
+### `0006-platform-x86-asus-wmi-Add-keyboard-backlight-read-b.patch`
+
+- **Status:** accepted. Ilpo Järvinen applied v4 to the platform-drivers-x86
+  `review-ilpo-next` branch on 2026-12-01 as commit `78a91ea3123c`
+  ([notice](https://lore.kernel.org/r/179613659111.15932.8795137933169611532.b4-ty@b4)),
+  so it goes to Linus in the 7.5 merge window. The commit appears in the
+  public branch once he pushes it; on 2026-12-02 it was not there yet.
+- **Upstream subject:** "platform/asus: asus-wmi: Skip keyboard backlight
+  read-back on B9406CAA"
+- **Author:** Sercan Gökmen ([#12](https://github.com/burakgon/asus-expertbook-linux/pull/12))
+- **Tree:** pdx86 → `drivers/platform/asus/asus-wmi.{c,h}`,
+  `drivers/platform/asus/asus-nb-wmi.c`. pdx86 moves the ASUS drivers there
+  from `drivers/platform/x86/` for the same merge window (`ef696e89f836`).
+- **Postings:** v1 2026-10-22
+  ([lore](https://lore.kernel.org/r/20261022-b4-asus-wmi-b9406caa-kbd-readback-v1-1-fb33ed98dd16@gmail.com)),
+  v2 2026-10-30
+  ([lore](https://lore.kernel.org/r/20261030-b4-asus-wmi-b9406caa-kbd-readback-v2-1-ca93bb9039f6@gmail.com)),
+  v3 2026-11-23
+  ([lore](https://lore.kernel.org/r/20261123-b4-asus-wmi-b9406caa-kbd-readback-v3-1-1e6875af3703@gmail.com)),
+  v4 2026-11-27
+  ([lore](https://lore.kernel.org/r/20261127-b4-asus-wmi-b9406caa-kbd-readback-v4-1-9bfadcdb4293@gmail.com),
+  [patchwork](https://patchwork.kernel.org/project/platform-driver-x86/patch/20261127-b4-asus-wmi-b9406caa-kbd-readback-v4-1-9bfadcdb4293@gmail.com/)).
+- **What it does:** adds a `kbd_led_no_readback` quirk and a DMI entry for the
+  B9406CAA, so `kbd_led_get()` returns the driver's cached keyboard backlight
+  level instead of overwriting it with the constant 0 the firmware query
+  returns on this board. That 0 is why the KDE slider, UPower and
+  `brightnessctl` read 0, why `systemd-backlight` restores a dark keyboard,
+  and why the first Fn press after any read gives level 1.
+- **Related:** the ROG Strix G814FP `kbd_led_no_wmi` patch
+  ([v5](https://patch.msgid.link/20261116-asus-wmi-kbd-readback-v5-1-f2f170836bf4@proton.me),
+  `c53ca788e3a2`) went in first and edits the same `struct quirk_entry` and
+  DMI table. v4 is rebased on top of it, so both entries sit side by side.
+- **Local replacement:** none; `keyboard-backlight-auto` only writes the LED
+  and does not need the read-back. The DKMS overlay from #12 (a patched copy
+  of the whole `asus-wmi`/`asus-nb-wmi` per kernel series) is not shipped
+  here: it would replace the platform driver that fan profiles, charge limits
+  and `power-profile-bridge` depend on with a snapshot of one stable release.
+
+The file here is the #12 version, kept for distro backports to kernels that
+still have the drivers under `drivers/platform/x86/`. It makes the same code
+change as the applied v4, which drops the comment on the new `quirk_entry`
+field, shortens the one above the B9406CAA quirk and rewrites the commit
+message. It applies to master `df2908090cda`, v7.2.3, v7.3.5 and v7.4-rc2
+(with offsets); kernels from 7.5 on carry the commit. The commit has no
+`Cc: stable` tag, so 7.3.y and 7.4.y get it only if someone asks the stable
+team once it is in Linus' tree.
 
 ## Pending or experimental
 
@@ -100,28 +154,6 @@ drm-intel-next for 7.4).
   the fix; full suite 129/129.
 - **Local replacement:** `power-profile-bridge` (starts the daemon with
   `--block-driver=platform_profile`).
-
-### `0006-platform-x86-asus-wmi-Add-keyboard-backlight-read-b.patch`
-
-- **Author:** Sercan Gökmen ([#12](https://github.com/burakgon/asus-expertbook-linux/pull/12))
-- **Tree:** `torvalds/linux` → `drivers/platform/x86/asus-wmi.{c,h}`,
-  `drivers/platform/x86/asus-nb-wmi.c`
-- **Where to send:** `platform-driver-x86@vger.kernel.org` (see `MAINTAINERS`,
-  "ASUS NOTEBOOKS AND EEEPC ACPI/WMI EXTRAS DRIVERS").
-- **Applies to:** master `df2908090cda`, v7.2.3 and pdx86 `for-next`
-  (2026-09-29, with an offset).
-- **What it does:** adds a `kbd_led_no_readback` quirk and a DMI entry for the
-  B9406CAA, so `kbd_led_get()` returns the driver's cached keyboard backlight
-  level instead of overwriting it with the constant 0 the firmware query
-  returns on this board. That 0 is why the KDE slider, UPower and
-  `brightnessctl` read 0, why `systemd-backlight` restores a dark keyboard,
-  and why the first Fn press after any read gives level 1.
-- **Status:** not sent. The DKMS overlay from #12 (a patched copy of the whole
-  `asus-wmi`/`asus-nb-wmi` per kernel series) is not shipped here: it would
-  replace the platform driver that fan profiles, charge limits and
-  `power-profile-bridge` depend on with a snapshot of one stable release.
-- **Local replacement:** none; `keyboard-backlight-auto` only writes the LED
-  and does not need the read-back.
 
 ## Drafts for other trackers
 
