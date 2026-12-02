@@ -48,10 +48,10 @@ the overlay: CachyOS 7.3.3 here, and openSUSE Tumbleweed 7.3.1 in
 ### `0006-platform-x86-asus-wmi-Add-keyboard-backlight-read-b.patch`
 
 - **Status:** accepted. Ilpo Järvinen applied v4 to the platform-drivers-x86
-  `review-ilpo-next` branch on 2026-12-01 as commit `78a91ea3123c`
+  `review-ilpo-next` branch on 2026-12-01 as commit
+  [`78a91ea3123c`](https://git.kernel.org/pub/scm/linux/kernel/git/pdx86/platform-drivers-x86.git/commit/?h=review-ilpo-next&id=78a91ea3123cb64874e51aef8e685ecbc4931c90)
   ([notice](https://lore.kernel.org/r/179613659111.15932.8795137933169611532.b4-ty@b4)),
-  so it goes to Linus in the 7.5 merge window. The commit appears in the
-  public branch once he pushes it; on 2026-12-02 it was not there yet.
+  so it goes to Linus in the 7.5 merge window.
 - **Upstream subject:** "platform/asus: asus-wmi: Skip keyboard backlight
   read-back on B9406CAA"
 - **Author:** Sercan Gökmen ([#12](https://github.com/burakgon/asus-expertbook-linux/pull/12))
